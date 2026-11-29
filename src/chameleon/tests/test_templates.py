@@ -534,6 +534,18 @@ class TestZopePageTemplates:
         with pytest.raises(RecursionError):
             template()
 
+    def test_on_error_keeps_static_attributes(self):
+        template = self.from_string(
+            '<p a="1" tal:on-error="string:E" tal:attributes="x"></p>'
+        )
+        assert template() == '<p a="1">E</p>'
+
+    def test_on_error_keeps_static_attributes_with_explicit_names(self):
+        template = self.from_string(
+            '<p a="1" tal:on-error="string:E" tal:attributes="a; v 1"></p>'
+        )
+        assert template() == '<p a="1">E</p>'
+
     def test_double_underscore_variable(self):
         from chameleon.exc import TranslationError
         with pytest.raises(TranslationError):

@@ -28,6 +28,13 @@ In next release ...
   and was lost when defined inside ``i18n:name`` and used after it.
   (`#466 <https://github.com/malthe/chameleon/issues/466>`_)
 
+- Fix a template with ``tal:on-error`` on an element that also has a
+  static attribute and a dictionary-valued ``tal:attributes`` failing to
+  compile with ``AttributeError: 'NoneType' object has no attribute
+  '_fields'``: the fallback start-tag kept the filter chain of attribute
+  groups it never evaluates, which left a hole in the generated tree.
+  (`#449 <https://github.com/malthe/chameleon/issues/449>`_)
+
 4.6.1 (2026-11-13)
 ------------------
 
