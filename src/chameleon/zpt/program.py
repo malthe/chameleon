@@ -598,15 +598,32 @@ class MacroProgram(ElementProgram):
             )
 
             if omit is False and start['namespace'] not in self.DROP_NS:
+                # The fallback element is rendered without evaluating the
+                # dynamic attributes of ``tal:attributes``, so it must not
+                # inherit their filter chain: those filters hold the (never
+                # evaluated) dictionary expressions of the attribute groups
+                # that follow, and a missing entry in the expression cache
+                # would be compiled into the tree as ``None``.
                 start_tag = nodes.Start(
                     start['name'],
                     self._maybe_trim(start['prefix']),
                     self._maybe_trim(start['suffix']),
                     nodes.Sequence(
-                        [attr for attr in attributes if
-                         isinstance(attr, nodes.Attribute) and
-                         isinstance(attr.expression, ast.Constant) and
-                         isinstance(attr.expression.value, str)]
+                        [
+                            nodes.Attribute(
+                                attr.name,
+                                attr.expression,
+                                attr.quote,
+                                attr.eq,
+                                attr.space,
+                                attr.default,
+                                (),
+                            )
+                            for attr in attributes if
+                            isinstance(attr, nodes.Attribute) and
+                            isinstance(attr.expression, ast.Constant) and
+                            isinstance(attr.expression.value, str)
+                        ]
                     )
                 )
                 if end_tag is None:
