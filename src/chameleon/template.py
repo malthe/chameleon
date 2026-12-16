@@ -330,13 +330,15 @@ class BaseTemplate:
         sha = get_pkg_digest()
         sha.update(body.encode('utf-8', 'ignore'))
         sha.update(class_name)
-        digest = sha.hexdigest()
 
         filename = str(self.filename)
         if filename and filename != BaseTemplate.filename:
-            digest = os.path.splitext(filename)[0] + '-' + digest
+            # Keep the filename in the hashed input only. Putting it in
+            # the returned name would let path separators in it decide
+            # where the compiled module is written in the cache.
+            sha.update(filename.encode('utf-8', 'ignore'))
 
-        return digest
+        return sha.hexdigest()
 
     def _compile(self, body: str, builtins: Collection[str]) -> str:
         program = self.parse(body)

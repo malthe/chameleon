@@ -3,6 +3,12 @@ Changes
 
 In next release ...
 
+- Fix ``BaseTemplate.digest`` embedding the raw template filename in the
+  cache module name, which could write the compiled module outside the
+  cache directory when the filename contained path separators. The
+  filename is now only part of the hashed input.
+  (`#472 <https://github.com/malthe/chameleon/issues/472>`_)
+
 - ``tal:on-error`` no longer handles ``RecursionError``: a macro that
   includes itself inside an element with ``on-error`` rendered until the
   stack ran out and then succeeded, with an amount of output that

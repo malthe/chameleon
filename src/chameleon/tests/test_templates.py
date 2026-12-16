@@ -960,6 +960,22 @@ class TestZopePageTemplates:
         template.filename = ''
         assert template.digest(data, [])
 
+        # The filename must not appear in the digest. It becomes part
+        # of the cache module name, so a path in it could write the
+        # compiled module outside the cache directory.
+        from chameleon.template import BaseTemplate
+
+        base = BaseTemplate.__new__(BaseTemplate)
+        base.filename = os.path.join('some', 'dir', 'my-template.pt')
+        digest = base.digest(data, [])
+        assert os.sep not in digest
+        assert '/' not in digest
+
+        # Templates with the same body in different directories must
+        # still get different digests.
+        base.filename = os.path.join('other', 'dir', 'my-template.pt')
+        assert base.digest(data, []) != digest
+
     @find_files(".pt")
     def test_pt_files(self, input_path, output_path, language):
         from chameleon.zpt.template import PageTemplateFile
