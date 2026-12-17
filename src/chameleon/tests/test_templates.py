@@ -611,6 +611,8 @@ class TestZopePageTemplates:
                 '<input type="input" checked="${False}" />',
                 '<input type="input" checked="${[]}" />',
                 '<input type="input" checked="checked" tal:attributes="checked default" />',  # noqa: E501 line too long
+                '<input type="input" checked tal:attributes="checked True" />',
+                '<input type="input" checked tal:attributes="checked False" />',
 
             ))
         )
@@ -634,6 +636,8 @@ class TestZopePageTemplates:
                 '<input type="input" />',
                 '<input type="input" />',
                 '<input type="input" checked="checked" />',
+                '<input type="input" checked="checked" />',
+                '<input type="input" />',
             )), \
             "Output mismatch\n" + template.source
 
