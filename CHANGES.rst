@@ -3,6 +3,11 @@ Changes
 
 In next release ...
 
+- Fix a valueless attribute such as ``disabled`` combined with a
+  ``tal:attributes`` expression rendering the computed value glued to
+  the attribute name, for example ``disableddisabled``.
+  (`#429 <https://github.com/malthe/chameleon/issues/429>`_)
+
 - ``tal:on-error`` no longer handles ``RecursionError``: a macro that
   includes itself inside an element with ``on-error`` rendered until the
   stack ran out and then succeeded, with an amount of output that
