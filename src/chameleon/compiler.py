@@ -1,3 +1,4 @@
+# Modified 2026-12-17: isolate macro global updates from earlier definitions.
 from __future__ import annotations
 
 import ast
@@ -1699,11 +1700,10 @@ class Compiler:
         else:
             render = "render_%s" % mangle(node.name)
         token_reset = template("__token = None")
-        return token_reset + template(
-            "f(__stream, econtext.copy(), rcontext, "
+        return token_reset + self._call_macro(template(
+            "f(__stream, econtext.copy(), __rcontext, "
             "__i18n_domain, __i18n_context, target_language)",
-            f=render) + \
-            template("econtext.update(rcontext)")
+            f=render))
 
     def visit_DefineSlot(self, node):
         name = "__slot_%s" % mangle(node.name)
@@ -1835,12 +1835,22 @@ class Compiler:
             assignment +
             [TokenRef(node.expression.value)] +
             template("__m = __macro.include") +
-            template(
+            self._call_macro(template(
                 "__m(__stream, econtext.copy(), "
-                "rcontext, __i18n_domain, __i18n_context, target_language)"
-            ) +
-            template("econtext.update(rcontext)")
+                "__rcontext, __i18n_domain, __i18n_context, target_language)"
+            ))
         )
+
+    def _call_macro(self, body):
+        # Only globals assigned by this call may overwrite local values.
+        # Earlier global definitions can be shadowed in the calling scope.
+        # Preserve error context even when the macro raises.
+        return template("__rcontext = {}") + [ast.Try(
+            body=body,
+            handlers=[],
+            orelse=[],
+            finalbody=template("rcontext.update(__rcontext)"),
+        )] + template("econtext.update(__rcontext)")
 
     def visit_Repeat(self, node):
         # Used for loop variable definition and restore

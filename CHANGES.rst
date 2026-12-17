@@ -1,7 +1,14 @@
 Changes
 =======
 
+.. Modified 2026-12-17: document the macro scope correction.
+
 In next release ...
+
+- Preserve a local variable shadowing a global after a macro call that
+  does not assign that global. Only assignments made by the macro are
+  propagated back into the calling scope.
+  (`#445 <https://github.com/malthe/chameleon/issues/445>`_)
 
 - ``tal:on-error`` no longer handles ``RecursionError``: a macro that
   includes itself inside an element with ``on-error`` rendered until the
