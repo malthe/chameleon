@@ -191,6 +191,12 @@ def prepare_attributes(attrs, dyn_attributes, i18n_attributes,
 
         if index is not None:
             _, text, quote, space, eq, _ = attributes[index]
+            if not eq:
+                # A valueless attribute (for example ``disabled``) has no
+                # equals sign or quotes. A dynamic value needs both,
+                # otherwise it is rendered glued to the attribute name.
+                quote = '"'
+                eq = "="
             add = attributes.__setitem__
         else:
             text = None
