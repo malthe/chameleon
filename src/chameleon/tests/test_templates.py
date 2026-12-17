@@ -1,3 +1,4 @@
+# Modified 2026-12-17: regression tests for macro global propagation.
 import glob
 import os
 import re
@@ -522,6 +523,56 @@ class TestZopePageTemplates:
             assert '(line 1: col 42)' in formatted
         else:
             pytest.fail("unexpected error")
+
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_macro_keeps_unchanged_shadowed_global(self, nested):
+        macro = self.from_string('<tal:block>M</tal:block>')
+        if nested:
+            inner = macro
+            macro = self.from_string('<metal:block use-macro="inner" />')
+        else:
+            inner = None
+        template = self.from_string(
+            '<tal:block define="global value string:global">'
+            '<tal:block define="value string:local">'
+            '${value}|<metal:block use-macro="macro" />|${value}'
+            '</tal:block>|${value}</tal:block>'
+        )
+        assert template(macro=macro, inner=inner) == 'local|M|local|global'
+
+    def test_internal_macro_keeps_unchanged_shadowed_global(self):
+        template = self.from_string(
+            '<tal:block define="global value string:global">'
+            '<tal:block define="value string:local">'
+            '${value}|<metal:block define-macro="m">M</metal:block>'
+            '|${value}</tal:block>|${value}</tal:block>'
+        )
+        assert template() == 'local|M|local|global'
+
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_macro_still_propagates_changed_globals(self, nested):
+        macro = self.from_string(
+            '<tal:block define="global value string:changed">M</tal:block>'
+        )
+        if nested:
+            inner = macro
+            macro = self.from_string('<metal:block use-macro="inner" />')
+        else:
+            inner = None
+        template = self.from_string(
+            '<tal:block define="global value string:global">'
+            '${value}|<metal:block use-macro="macro" />|${value}'
+            '</tal:block>'
+        )
+        assert template(macro=macro, inner=inner) == 'global|M|changed'
+
+    def test_macro_preserves_error_context(self):
+        macro = self.from_string('<tal:block content="missing" />')
+        template = self.from_string('<metal:block use-macro="macro" />')
+        with pytest.raises(NameError) as excinfo:
+            template(macro=macro)
+        assert '"missing"' in str(excinfo.value)
+        assert '"macro"' in str(excinfo.value)
 
     def test_on_error_does_not_handle_recursion_error(self):
         template = self.from_string(
