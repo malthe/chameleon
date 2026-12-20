@@ -131,6 +131,64 @@ class TestZopePageTemplates:
             return wrapper
         return decorator
 
+    @pytest.mark.parametrize('inner', [[], [1], [1, 2, 3]])
+    def test_nested_repeat_restores_outer_index(self, inner):
+        template = self.from_string(
+            '<tal:t repeat="item range(2)">'
+            '${repeat.item.index}<tal:t repeat="item inner">'
+            '${repeat.item.index}</tal:t>${repeat.item.index}'
+            '</tal:t>'
+        )
+        indices = ''.join(map(str, range(len(inner))))
+        assert template(inner=inner) == f'0{indices}01{indices}1'
+
+    def test_recursive_repeat_restores_outer_number(self):
+        template = self.from_string(
+            '<tal:t metal:define-macro="nest" tal:repeat="item seq">'
+            '[${repeat.item.number}'
+            '<tal:t condition="isinstance(item, list)" define="seq item">'
+            '<tal:t metal:use-macro="template.macros[\'nest\']"/>'
+            '</tal:t>${repeat.item.number}]</tal:t>'
+        )
+        assert template(seq=[[0, 1], [], [2]]) == '[1[11][22]1][22][3[11]3]'
+
+    def test_repeat_scope_after_handled_error(self):
+        template = self.from_string(
+            '<tal:t repeat="i range(2)"><tal:t on-error="string:X">'
+            '<tal:t repeat="i range(3)">${1 / 0}</tal:t>'
+            '</tal:t>${repeat.i.index}</tal:t>'
+        )
+        assert template() == 'X0X1'
+
+    def test_repeat_siblings_keep_last_item(self):
+        template = self.from_string(
+            '<tal:t repeat="i range(3)"/><tal:t repeat="i range(2)"/>'
+            '${repeat.i.index}'
+        )
+        assert template() == '1'
+
+    def test_custom_repeat_callable(self):
+        template = self.from_string('<tal:t repeat="i range(2)">${i}</tal:t>')
+        assert template(repeat=lambda key, seq: (iter(seq), len(seq))) == '01'
+
+    def test_repeat_scope_after_failed_include(self):
+        failed = self.from_string(
+            '<tal:t repeat="i range(3)">${1 / 0}</tal:t>'
+        )
+
+        class Optional:
+            def include(self, *args):
+                try:
+                    failed.include(*args)
+                except ZeroDivisionError:
+                    pass
+
+        template = self.from_string(
+            '<metal:t use-macro="optional"/>'
+            '<tal:t repeat="i range(2)"/>${repeat.i.index}'
+        )
+        assert template(optional=Optional()) == '1'
+
     def test_syntax_error_in_strict_mode(self):
         from chameleon.exc import ExpressionError
 

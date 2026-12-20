@@ -3,6 +3,10 @@ Changes
 
 In next release ...
 
+- Restore the outer repeat item when a nested ``tal:repeat`` uses the same
+  name, including in recursive macros.
+  (`#177 <https://github.com/malthe/chameleon/issues/177>`_)
+
 - ``tal:on-error`` no longer handles ``RecursionError``: a macro that
   includes itself inside an element with ``on-error`` rendered until the
   stack ran out and then succeeded, with an amount of output that
