@@ -42,6 +42,7 @@ from chameleon.nodes import Value
 from chameleon.parser import groupdict
 from chameleon.tal import NAME
 from chameleon.tal import ErrorInfo
+from chameleon.tal import RepeatStack
 from chameleon.tokenize import Token
 from chameleon.utils import ListDictProxy
 from chameleon.utils import char2entity
@@ -1196,6 +1197,11 @@ class Compiler:
         body += template("__append = __stream.append")
         body += template("__re_amp = g_re_amp")
         body += template("__token = None")
+        body += template(
+            "__repeats = econtext.setdefault('__repeat_stack', Stack())\n"
+            "__repeat_depth = len(__repeats)",
+            Stack=RepeatStack
+        )
         body += template("__re_needs_escape = g_re_needs_escape")
 
         body += emit_func_convert("__convert")
@@ -1235,7 +1241,7 @@ class Compiler:
             exc=exc,
             token=template("__tokens[pos]", pos="__token", mode="eval"),
             pos="__token"
-        ) + template("raise")
+        ) + template("__repeats.restore(__repeat_depth)\nraise")
 
         # Wrap visited nodes in try-except error handler.
         body += [
@@ -1302,6 +1308,8 @@ class Compiler:
     def visit_OnError(self, node):
         body = []
 
+        checkpoint = identifier("__repeat_depth", id(node))
+        body += template("DEPTH = len(__repeats)", DEPTH=checkpoint)
         fallback = identifier("__fallback")
         body += template("fallback = len(__stream)", fallback=fallback)
 
@@ -1328,7 +1336,8 @@ class Compiler:
             ), ast.ExceptHandler(
                 type=ast.Tuple(elts=[Builtin("Exception")], ctx=ast.Load()),
                 name="__exc",
-                body=(error_assignment +
+                body=(template("__repeats.restore(DEPTH)", DEPTH=checkpoint) +
+                      error_assignment +
                       template("del __stream[fallback:]", fallback=fallback) +
                       fallback_body
                       ),
@@ -1892,7 +1901,8 @@ class Compiler:
             outer[:] = list(self._enter_assignment(names)) + outer
 
         outer += template(
-            "__iterator, INDEX = getname('repeat')(key, __iterator)",
+            "__iterator, INDEX = __repeats.enter("
+            "getname('repeat'), key, __iterator)",
             key=key, INDEX=index
         )
 
@@ -1923,6 +1933,8 @@ class Compiler:
             body=assignment + inner,
             orelse=[],
         )]
+
+        outer += template("__repeats.leave()")
 
         # Finally, clean up assignment if it's local
         if outer:

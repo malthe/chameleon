@@ -444,6 +444,28 @@ class RepeatDict:
         return iterator, length
 
 
+class RepeatStack(list):
+    """Track active loops across macros without changing custom callables."""
+
+    def enter(self, repeat, key, iterable):
+        result = repeat(key, iterable)
+        item = repeat[key] if type(repeat) is RepeatDict else None
+        self.append((repeat, key, item))
+        return result
+
+    def leave(self):
+        repeat, key, item = self.pop()
+        if item is not None:
+            for outer, name, previous in reversed(self):
+                if outer is repeat and name == key:
+                    repeat[key] = previous
+                    break
+
+    def restore(self, depth):
+        while len(self) > depth:
+            self.leave()
+
+
 class ErrorInfo:
     """Information about an exception passed to an on-error handler."""
 
