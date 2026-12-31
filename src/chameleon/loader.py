@@ -85,15 +85,17 @@ class TemplateLoader:
 
     def __init__(
         self,
-        search_path: Sequence[str] | str | None = None,
+        search_path: Sequence[str | os.PathLike[str]] | str | os.PathLike[str] | None = None,
         default_extension: str | None = None,
         **kwargs: Any
     ) -> None:
 
         if search_path is None:
             search_path = []
-        if isinstance(search_path, str):
-            search_path = [search_path]
+        elif isinstance(search_path, (str, os.PathLike)):
+            search_path = [os.fspath(search_path)]
+        else:
+            search_path = [os.fspath(path) for path in search_path]
         if default_extension is not None:
             self.default_extension = ".%s" % default_extension.lstrip('.')
         self.search_path = search_path
