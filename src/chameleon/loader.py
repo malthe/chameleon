@@ -210,7 +210,7 @@ class ModuleLoader:
                 os.remove(fn)
                 raise
 
-            os.rename(fn, name)
+            os.replace(fn, name)
             log.debug("compiling %s into byte-code..." % filename)
             py_compile.compile(name)
 
