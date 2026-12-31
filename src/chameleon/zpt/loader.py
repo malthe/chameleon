@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING
 from typing import Any
 from typing import Literal
@@ -27,7 +28,7 @@ class TemplateLoader(BaseLoader):
 
     def __init__(
         self,
-        search_path: Sequence[str] | str | None = None,
+        search_path: Sequence[str | os.PathLike[str]] | str | os.PathLike[str] | None = None,
         default_extension: str | None = None,
         *,
         formats: _FormatsMapping | None = None,

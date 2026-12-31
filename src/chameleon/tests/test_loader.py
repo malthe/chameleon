@@ -25,6 +25,12 @@ class LoadTests:
             result.filename,
             os.path.join(here, 'hello_world.pt'))
 
+    def test_load_pathlib_search_path(self):
+        here = Path(__file__).parent / "inputs"
+        loader = self._makeOne(search_path=here)
+        result = self._load(loader, "hello_world.pt")
+        self.assertEqual(result.filename, str(here / "hello_world.pt"))
+
     def test_load_relative_default_extension(self):
         import os
         here = os.path.join(os.path.dirname(__file__), "inputs")
