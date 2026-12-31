@@ -3,6 +3,9 @@ Changes
 
 In next release ...
 
+- Fix the module cache (``CHAMELEON_CACHE``) raising ``FileExistsError``
+  on Windows when the compiled module was already there.
+
 - ``tal:on-error`` no longer handles ``RecursionError``: a macro that
   includes itself inside an element with ``on-error`` rendered until the
   stack ran out and then succeeded, with an amount of output that

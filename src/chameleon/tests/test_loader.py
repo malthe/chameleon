@@ -192,6 +192,20 @@ class ModuleLoadTests(unittest.TestCase):
         shutil.rmtree(path)
 
 
+class ModuleLoaderTests(unittest.TestCase):
+    def test_build_replaces_existing_module(self):
+        # Another process may have written the module in the meantime;
+        # os.rename() fails on Windows if the target exists.
+        from chameleon.loader import ModuleLoader
+        with tempfile.TemporaryDirectory() as path:
+            loader = ModuleLoader(path)
+            loader.build("x = 1\n", "test_build_replaces.py")
+            loader.build("x = 1\n", "test_build_replaces.py")
+            sys.modules.pop("test_build_replaces", None)
+            self.assertEqual(os.listdir(path).count(
+                "test_build_replaces.py"), 1)
+
+
 class ZPTLoadTests(unittest.TestCase):
     def _makeOne(self, *args, **kwargs):
         import os
