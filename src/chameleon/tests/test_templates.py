@@ -891,6 +891,24 @@ class TestZopePageTemplates:
         rendered = template(sin=sin, a=pi)
         assert 'sin(3.141592653589793) is 1.22e-16' == rendered
 
+    def test_repeat_letter_after_z(self):
+        # The letter sequence runs a to z, then aa to az, then ba.
+        template = self.from_string(
+            '<span tal:repeat="i range(54)">${repeat.i.letter} </span>'
+        )
+        letters = template().replace('<span>', '').replace('</span>', '')
+        assert letters.split() == (
+            [chr(ord('a') + i) for i in range(26)]
+            + ['a' + chr(ord('a') + i) for i in range(26)]
+            + ['ba', 'bb']
+        )
+
+        template = self.from_string(
+            '<span tal:repeat="i range(28)">${repeat.i.Letter} </span>'
+        )
+        letters = template().replace('<span>', '').replace('</span>', '')
+        assert letters.split()[-3:] == ['Z', 'AA', 'AB']
+
     def test_default_argument_named_like_its_parameter(self):
         template = self.from_string('${(lambda a=a: a)()}')
         assert template(a=1) == '1'
