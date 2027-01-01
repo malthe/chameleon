@@ -318,12 +318,15 @@ class RepeatItem:
         index = self.index
         if index < 0:
             raise TypeError("No iteration position")
+        # The sequence has no zero digit: after "z" comes "aa", then
+        # "ab" up to "az", then "ba". Counting from one and taking
+        # each digit from the number less one gives that order.
+        number = index + 1
         s = ""
-        while True:
-            index, off = divmod(index, radix)
+        while number:
+            number, off = divmod(number - 1, radix)
             s = chr(base + off) + s
-            if not index:
-                return s
+        return s
 
     letter = descriptorstr(_letter)
 
